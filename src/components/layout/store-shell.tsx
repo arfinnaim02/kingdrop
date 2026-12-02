@@ -30,6 +30,8 @@ import {
   AnnouncementBar,
 } from "@/components/layout/announcement-bar";
 
+import { FaWhatsapp } from "react-icons/fa6";
+
 import {
   ShoppingBag,
 } from "lucide-react";
@@ -222,6 +224,18 @@ export function StoreShell({
           </strong>
         </button>
       ) : null}
+
+      {/* Quick customer support without overlapping the floating cart. */}
+      <a
+        className="kingdropp-whatsapp-float"
+        href="https://wa.me/8801833672590"
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="Contact KINGDROPP on WhatsApp"
+        title="Chat with KINGDROPP on WhatsApp"
+      >
+        <FaWhatsapp aria-hidden="true" />
+      </a>
 
       {/* =====================================================
           CURRENT STORE PAGE
