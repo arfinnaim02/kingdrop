@@ -83,7 +83,10 @@ export async function sendMetaCapiPurchase(orderId: string): Promise<void> {
     const event = buildMetaPurchaseEvent(order, Math.floor(Date.now() / 1000), siteUrl);
     if (!event) return;
 
-    const endpoint = new URL(`https://graph.facebook.com/v23.0/${pixelId}/events`);
+    const graphVersion = /^v\\d+\\.\\d+$/.test(process.env.META_GRAPH_API_VERSION ?? "")
+      ? process.env.META_GRAPH_API_VERSION!
+      : "v27.0";
+    const endpoint = new URL(`https://graph.facebook.com/${graphVersion}/${pixelId}/events`);
     // Token stays server-side and is never logged or returned to the client.
     endpoint.searchParams.set("access_token", accessToken);
     const response = await fetch(endpoint, {
