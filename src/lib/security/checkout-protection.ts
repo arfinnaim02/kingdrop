@@ -10,11 +10,11 @@ function anonymize(value: string) {
   return createHash("sha256").update(value).digest("hex");
 }
 
-export function checkoutProtectionConfigured(env = process.env) {
+export function checkoutProtectionConfigured(env: Record<string, string | undefined> = process.env) {
   return Boolean(env.UPSTASH_REDIS_REST_URL && env.UPSTASH_REDIS_REST_TOKEN);
 }
 
-export function turnstileConfiguration(env = process.env) {
+export function turnstileConfiguration(env: Record<string, string | undefined> = process.env) {
   const site = env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim() ?? "";
   const secret = env.TURNSTILE_SECRET_KEY?.trim() ?? "";
   return { enabled: Boolean(site && secret), invalid: Boolean(site) !== Boolean(secret) };
