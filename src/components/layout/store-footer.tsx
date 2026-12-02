@@ -15,6 +15,7 @@ import {
 import {
   FaFacebookF,
   FaInstagram,
+  FaEnvelope,
   FaLinkedinIn,
   FaTiktok,
   FaWhatsapp,
@@ -52,9 +53,11 @@ type StoreFooterProps = {
    OFFICIAL STORE INFO
    ========================================================= */
 
-// Brand-specific contact/social links are withheld until KINGDROPP's
-// verified details are configured. Use independently verified KINGDROPP contacts only.
-const OFFICIAL_SOCIAL_LINKS: ReadonlyArray<readonly [string, string]> = [];
+const OFFICIAL_SOCIAL_LINKS: ReadonlyArray<readonly [string, string]> = [
+  ["Facebook", "https://www.facebook.com/Kingdroppp"],
+  ["Instagram", "https://www.instagram.com/kingdropppp"],
+  ["Email", "mailto:kingdrop.support@gmail.com"],
+];
 
 /* =========================================================
    HELPERS
@@ -110,6 +113,9 @@ function getSocialIcon(
       return (
         <FaWhatsapp />
       );
+
+    case "email":
+      return <FaEnvelope />;
 
     default:
       return null;
@@ -487,8 +493,8 @@ export function StoreFooter({
                       href={
                         href
                       }
-                      target="_blank"
-                      rel="noopener noreferrer"
+                      target={href.startsWith("mailto:") ? undefined : "_blank"}
+                      rel={href.startsWith("mailto:") ? undefined : "noopener noreferrer"}
                       aria-label={
                         formatNetworkName(
                           network,
