@@ -63,6 +63,8 @@ export function buildMetaPurchaseEvent(order: PurchaseOrder, nowSeconds: number,
 /** Opt-in event transport. Never throw into checkout or payment callbacks. */
 export async function sendMetaCapiPurchase(orderId: string): Promise<void> {
   if (!capiConfigured()) return;
+  // Local development must use an explicit Meta Test Events code.
+  if (process.env.NODE_ENV !== "production" && !process.env.META_CAPI_TEST_EVENT_CODE) return;
   const pixelId = process.env.META_PIXEL_ID!;
   const accessToken = process.env.META_CAPI_ACCESS_TOKEN!;
   const siteUrl = process.env.META_CAPI_SITE_URL?.trim();
