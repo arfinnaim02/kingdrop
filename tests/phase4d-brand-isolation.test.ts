@@ -75,7 +75,8 @@ describe("Phase 4D KINGDROPP source brand isolation", () => {
   it("never uses the old campaign artwork as homepage fallback", () => {
     const homepage = source("src/app/(store)/page.tsx");
     expect(homepage).not.toContain('"/images/campaigns/hero.svg"');
-    expect(homepage).toContain('"/images/products/tshirt.svg"');
+    expect(homepage).toContain("db.homepageSection.findFirst");
+    expect(homepage).toContain("getProducts({ newArrival: true");
   });
 
   it("does not advertise unverified discounts or fixed delivery price as defaults", () => {
