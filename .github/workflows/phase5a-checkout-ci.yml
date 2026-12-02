@@ -5,8 +5,9 @@ on:
       - 'src/app/api/orders/route.ts'
       - 'src/components/checkout/**'
       - 'src/lib/checkout-idempotency.ts'
+      - 'src/lib/business.ts'
       - 'prisma/**'
-      - 'tests/checkout-idempotency.test.ts'
+      - 'tests/**'
       - '.github/workflows/phase5a-checkout-ci.yml'
 jobs:
   test:
