@@ -21,6 +21,9 @@ export function turnstileConfiguration(env = process.env) {
 }
 
 export async function throttleCheckout(request: Request, phone: string) {
+  if (process.env.CHECKOUT_SECURITY_ENABLED !== "true") {
+    return { allowed: true, retryAfter: 0, unavailable: false };
+  }
   if (process.env.NODE_ENV === "production" && !checkoutProtectionConfigured()) {
     console.error("Checkout requires a configured distributed rate limiter.");
     return { allowed: false, retryAfter: 60, unavailable: true };
