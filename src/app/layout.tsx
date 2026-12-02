@@ -17,9 +17,9 @@ export const metadata: Metadata = {
 
   // Use the approved KINGDROPP logo rather than the old app icon.
   icons: {
-    icon: [{ url: "/brand/kingdropp-logo.png", type: "image/png" }],
-    shortcut: "/brand/kingdropp-logo.png",
-    apple: "/brand/kingdropp-logo.png",
+    icon: [{ url: "/brand/kingdropp-square-logo.png", type: "image/png" }],
+    shortcut: "/brand/kingdropp-square-logo.png",
+    apple: "/brand/kingdropp-square-logo.png",
   },
 
   ...(siteUrl ? { metadataBase: new URL(siteUrl) } : {}),
