@@ -6,6 +6,7 @@ This change is intentionally on a **feature branch**. Do not merge to main until
 ## What is implemented
 - The existing customer-facing tracking is **Meta Pixel (browser)** + **Google Tag Manager dataLayer**; GA4 requires the appropriate tags, triggers and measurement ID inside the GTM workspace. This change does not claim GA4 is automatically configured.
 - PageView, ViewContent, AddToCart, and InitiateCheckout retain the existing event names.
+- PageView now retries briefly until the asynchronously injected tracking configuration becomes available, avoiding missed initial loads while suppressing repeated effects for the same route.
 - Browser Purchase sends a deterministic Meta Pixel eventID `kingdropp-purchase:KD-...`. GA4-style GTM purchase retains a unique transaction_id equal to the order number.
 - An opt-in server Meta CAPI Purchase sender shares the same `event_id`, with normalized SHA-256 email/phone (when present), BDT values, and accurate order success URL.
 - COD order placement qualifies as Purchase under the store's existing policy; bKash qualifies only when PAID. Do not count payment initiation or delivery-advance payment as an additional Purchase.
