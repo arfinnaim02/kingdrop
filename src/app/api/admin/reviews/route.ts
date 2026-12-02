@@ -1,3 +1,4 @@
+import { isAllowedMutationOrigin } from "@/lib/security/request-origin";
 import {
   NextResponse,
 } from "next/server";
@@ -251,6 +252,7 @@ export async function POST(
   request:
     Request,
 ) {
+  if (!isAllowedMutationOrigin(request)) return NextResponse.json({ error: "Cross-origin admin request blocked." }, { status: 403 });
   const admin =
     await guard();
 
@@ -414,6 +416,7 @@ export async function PATCH(
   request:
     Request,
 ) {
+  if (!isAllowedMutationOrigin(request)) return NextResponse.json({ error: "Cross-origin admin request blocked." }, { status: 403 });
   const admin =
     await guard();
 
@@ -634,6 +637,7 @@ export async function DELETE(
   request:
     Request,
 ) {
+  if (!isAllowedMutationOrigin(request)) return NextResponse.json({ error: "Cross-origin admin request blocked." }, { status: 403 });
   const admin =
     await guard();
 
