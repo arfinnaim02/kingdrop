@@ -17,7 +17,7 @@ export function PageViewTracker() {
     if (trackedPath.current === pathname) return;
     let cancelled = false;
     let attempts = 0;
-    let timeout: ReturnType<typeof setTimeout> | undefined;
+    let timeout: number | undefined;
 
     const trackWhenReady = () => {
       if (cancelled || trackedPath.current === pathname) return;
