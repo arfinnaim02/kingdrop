@@ -1,3 +1,4 @@
+import { isAllowedMutationOrigin } from "@/lib/security/request-origin";
 import {
   NextResponse,
 } from "next/server";
@@ -26,7 +27,7 @@ export const dynamic =
   "force-dynamic";
 
 export async function POST(
-  _request:
+  request:
     Request,
 
   {
@@ -39,6 +40,8 @@ export async function POST(
       }>;
   },
 ) {
+  if (!isAllowedMutationOrigin(request)) return NextResponse.json({ error: "Cross-origin admin request blocked." }, { status: 403 });
+
   const admin =
     await requireAdminApi();
 

@@ -1,4 +1,5 @@
 import { checkoutRequestFingerprint, isSameCheckoutRequest } from "@/lib/checkout-idempotency";
+import { throttleCheckout, verifyCheckoutTurnstile } from "@/lib/security/checkout-protection";
 import {
 
   after,
@@ -227,6 +228,7 @@ const schema =
 
 
     checkoutRequestId: z.string().uuid().optional(),
+    turnstileToken: z.string().max(2048).optional(),
 
     items:
 
@@ -343,6 +345,11 @@ export async function POST(
 ) {
   let attempt: CheckoutAttempt | null = null;
   try {
+    const length = Number(req.headers.get("content-length") ?? "0");
+    if (!Number.isFinite(length) || length > 48_000) {
+      return NextResponse.json({ error: "Checkout request too large." }, { status: 413 });
+    }
+
 
     const input =
 
@@ -355,7 +362,7 @@ export async function POST(
     if (input.checkoutRequestId) {
       attempt = {
         id: input.checkoutRequestId,
-        hash: checkoutRequestFingerprint(input),
+        hash: checkoutRequestFingerprint({ ...input, turnstileToken: undefined }),
         phone: input.phone,
       };
       const previousResponse = await replayCheckout(attempt);
@@ -364,6 +371,25 @@ export async function POST(
 
 
 
+
+    // Rate-limit only new order creation. Legitimate idempotent replays above
+    // must return their original result even if the challenge has expired.
+    const throttled = await throttleCheckout(req, input.phone);
+    if (!throttled.allowed) {
+      return NextResponse.json(
+        { error: throttled.unavailable ? "Checkout protection is temporarily unavailable. Please retry shortly." : "Too many checkout attempts. Please try again later." },
+        { status: throttled.unavailable ? 503 : 429, headers: { "Retry-After": String(throttled.retryAfter) } },
+      );
+    }
+
+    const challenge = await verifyCheckoutTurnstile(input.turnstileToken ?? "", req);
+    if (!challenge.ok) {
+      return NextResponse.json({
+        error: challenge.unavailable
+          ? "Checkout verification is temporarily unavailable. Please try again shortly."
+          : "Please complete the security verification and try again.",
+      }, { status: challenge.unavailable ? 503 : 403 });
+    }
 
     const sessionUser =
 
@@ -1495,6 +1521,19 @@ export async function POST(
 
 
 
+    // Monitoring only: do not auto-reject legitimate customers because
+    // a phone number may be shared, recycled or mistyped.
+    const historicalFailedOrders = await db.order.count({
+      where: {
+        phone: input.phone,
+        status: { in: ["CANCELLED", "FAILED_DELIVERY"] },
+        createdAt: { gte: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000) },
+      },
+    });
+    const riskReviewNote = historicalFailedOrders >= 3
+      ? "[Risk review recommended] Three or more cancelled/failed-delivery orders for this phone in the last 30 days. Verify before dispatch; do not automatically cancel."
+      : null;
+
     /* =====================================================
 
        ORDER TRANSACTION
@@ -1810,6 +1849,7 @@ export async function POST(
 
               checkoutRequestId: attempt?.id ?? null,
               checkoutRequestHash: attempt?.hash ?? null,
+              internalNotes: riskReviewNote,
 
               customerId:
 

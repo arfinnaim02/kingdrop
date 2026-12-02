@@ -1,3 +1,4 @@
+import { isAllowedMutationOrigin } from "@/lib/security/request-origin";
 import {
   NextRequest,
   NextResponse,
@@ -41,6 +42,8 @@ export async function POST(
   request:
     NextRequest,
 ) {
+  if (!isAllowedMutationOrigin(request)) return NextResponse.json({ error: "Cross-origin admin request blocked." }, { status: 403 });
+
   try {
     const admin =
       await requireAdminApi();

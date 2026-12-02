@@ -1,3 +1,4 @@
+import { isAllowedMutationOrigin } from "@/lib/security/request-origin";
 import {
   revalidatePath,
 } from "next/cache";
@@ -65,6 +66,8 @@ export async function PATCH(
       }>;
   },
 ) {
+  if (!isAllowedMutationOrigin(request)) return NextResponse.json({ error: "Cross-origin admin request blocked." }, { status: 403 });
+
   try {
     const admin =
       await requireAdminApi();

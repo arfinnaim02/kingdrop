@@ -2,6 +2,7 @@
 "use client";
 
 import Image from "next/image";
+import Script from "next/script";
 import Link from "next/link";
 
 import {
@@ -154,6 +155,8 @@ const INITIAL_FORM:
 /* =========================================================
    CHECKOUT
    ========================================================= */
+
+const turnstileSiteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
 
 export function CheckoutClient() {
   const {
@@ -1231,6 +1234,16 @@ export function CheckoutClient() {
       return;
     }
 
+    // Server verifies this token with Cloudflare before creating a new order.
+    // Retry requests keep the same order ID, but receive a fresh challenge.
+    const turnstileToken = turnstileSiteKey
+      ? (document.querySelector<HTMLInputElement>('input[name="cf-turnstile-response"]')?.value ?? "")
+      : "";
+    if (turnstileSiteKey && !turnstileToken) {
+      setError("Please complete the security verification before placing an order.");
+      return;
+    }
+
     setSaving(
       true,
     );
@@ -1329,7 +1342,7 @@ export function CheckoutClient() {
                 "application/json",
             },
 
-            body: JSON.stringify({ ...payload, checkoutRequestId: await getCheckoutRequestId(payload) }),
+            body: JSON.stringify({ ...payload, checkoutRequestId: await getCheckoutRequestId(payload), turnstileToken }),
           },
         );
 
@@ -1410,6 +1423,10 @@ export function CheckoutClient() {
           }
         }
 
+        if (turnstileSiteKey) {
+          const challengeApi = (window as typeof window & { turnstile?: { reset: () => void } }).turnstile;
+          challengeApi?.reset();
+        }
         setError(
           data.error ??
             "Order could not be placed.",
@@ -1528,6 +1545,9 @@ export function CheckoutClient() {
     } catch (
       error
     ) {
+      if (turnstileSiteKey) {
+        (window as typeof window & { turnstile?: { reset: () => void } }).turnstile?.reset();
+      }
       setError(
         error instanceof
           Error
@@ -2447,6 +2467,13 @@ export function CheckoutClient() {
             {/* =============================================
                 PLACE ORDER
                 ============================================= */}
+
+            {turnstileSiteKey ? (
+              <div className="kingdropp-checkout-challenge" aria-label="Checkout security verification">
+                <Script src="https://challenges.cloudflare.com/turnstile/v0/api.js" strategy="afterInteractive" />
+                <div className="cf-turnstile" data-sitekey={turnstileSiteKey} data-theme="light" />
+              </div>
+            ) : null}
 
             <button
               type="submit"
