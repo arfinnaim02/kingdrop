@@ -562,6 +562,9 @@ export function canTransition(
     return false;
   }
 
+  // An unconfirmed order must not be marked delivered in one step.
+  if (from === "NEW" && to === "DELIVERED") return false;
+
   return ORDER_STATUSES.includes(
     to as
       (typeof ORDER_STATUSES)[number],
