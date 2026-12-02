@@ -1521,6 +1521,19 @@ export async function POST(
 
 
 
+    // Monitoring only: do not auto-reject legitimate customers because
+    // a phone number may be shared, recycled or mistyped.
+    const historicalFailedOrders = await db.order.count({
+      where: {
+        phone: input.phone,
+        status: { in: ["CANCELLED", "FAILED_DELIVERY"] },
+        createdAt: { gte: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000) },
+      },
+    });
+    const riskReviewNote = historicalFailedOrders >= 3
+      ? "[Risk review recommended] Three or more cancelled/failed-delivery orders for this phone in the last 30 days. Verify before dispatch; do not automatically cancel."
+      : null;
+
     /* =====================================================
 
        ORDER TRANSACTION
@@ -1836,6 +1849,7 @@ export async function POST(
 
               checkoutRequestId: attempt?.id ?? null,
               checkoutRequestHash: attempt?.hash ?? null,
+              internalNotes: riskReviewNote,
 
               customerId:
 
