@@ -121,6 +121,27 @@ type CouponResponse = {
    CONSTANTS
    ========================================================= */
 
+const CHECKOUT_ATTEMPT_STORAGE_KEY = "kingdropp_checkout_attempt_v1";
+
+async function getCheckoutRequestId(payload: unknown) {
+  const bytes = new TextEncoder().encode(JSON.stringify(payload));
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  const fingerprint = Array.from(new Uint8Array(digest), value => value.toString(16).padStart(2, "0")).join("");
+  try {
+    const previous = JSON.parse(sessionStorage.getItem(CHECKOUT_ATTEMPT_STORAGE_KEY) || "null") as { fingerprint?: string; id?: string } | null;
+    if (previous?.fingerprint === fingerprint && previous.id && /^[0-9a-f-]{36}$/i.test(previous.id)) return previous.id;
+    const id = crypto.randomUUID();
+    sessionStorage.setItem(CHECKOUT_ATTEMPT_STORAGE_KEY, JSON.stringify({ fingerprint, id }));
+    return id;
+  } catch {
+    return crypto.randomUUID();
+  }
+}
+
+function clearCheckoutRequestId() {
+  try { sessionStorage.removeItem(CHECKOUT_ATTEMPT_STORAGE_KEY); } catch { /* Private browsing may block storage. */ }
+}
+
 const INITIAL_FORM:
   CheckoutForm = {
   fullName: "",
@@ -143,6 +164,8 @@ export function CheckoutClient() {
 
   const router =
     useRouter();
+
+  const submitInFlightRef = useRef(false);
 
       const checkoutTracked =
     useRef(
@@ -1111,6 +1134,7 @@ export function CheckoutClient() {
       FormEvent<HTMLFormElement>,
   ) {
     event.preventDefault();
+    if (submitInFlightRef.current) return;
 
     setError(
       "",
@@ -1211,20 +1235,7 @@ export function CheckoutClient() {
     );
 
     try {
-      const response =
-        await fetch(
-          "/api/orders",
-          {
-            method:
-              "POST",
-
-            headers: {
-              "content-type":
-                "application/json",
-            },
-
-            body:
-              JSON.stringify({
+      const payload = {
                 fullName:
                   form.fullName.trim(),
 
@@ -1302,7 +1313,22 @@ export function CheckoutClient() {
                       };
                     },
                   ),
-              }),
+              };
+      submitInFlightRef.current = true;
+
+      const response =
+        await fetch(
+          "/api/orders",
+          {
+            method:
+              "POST",
+
+            headers: {
+              "content-type":
+                "application/json",
+            },
+
+            body: JSON.stringify({ ...payload, checkoutRequestId: await getCheckoutRequestId(payload) }),
           },
         );
 
@@ -1400,6 +1426,8 @@ export function CheckoutClient() {
 
         return;
       }
+
+      clearCheckoutRequestId();
 
       if (
         data.paymentMode ===
@@ -1505,6 +1533,7 @@ export function CheckoutClient() {
           : "Unable to place your order. Please check your connection and try again.",
       );
     } finally {
+      submitInFlightRef.current = false;
       setSaving(
         false,
       );
