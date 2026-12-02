@@ -251,7 +251,11 @@ function sendMeta(
     typeof window.fbq ===
     "function"
   ) {
-    window.fbq("track", event, payload, eventId ? { eventID: eventId } : undefined);
+    if (eventId) {
+      window.fbq("track", event, payload, { eventID: eventId });
+    } else {
+      window.fbq("track", event, payload);
+    }
 
     return;
   }
