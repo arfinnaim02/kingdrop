@@ -166,6 +166,7 @@ export function CheckoutClient() {
     useRouter();
 
   const submitInFlightRef = useRef(false);
+  const checkoutCompletedRef = useRef(false);
 
       const checkoutTracked =
     useRef(
@@ -1134,7 +1135,7 @@ export function CheckoutClient() {
       FormEvent<HTMLFormElement>,
   ) {
     event.preventDefault();
-    if (submitInFlightRef.current) return;
+    if (submitInFlightRef.current || checkoutCompletedRef.current) return;
 
     setError(
       "",
@@ -1427,6 +1428,7 @@ export function CheckoutClient() {
         return;
       }
 
+      checkoutCompletedRef.current = true;
       clearCheckoutRequestId();
 
       if (
