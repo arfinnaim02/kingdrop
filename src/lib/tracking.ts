@@ -1,3 +1,4 @@
+import { purchaseEventId } from "@/lib/purchase-attribution";
 import type {
   TrackingConfig,
 } from "@/lib/tracking-config";
@@ -237,6 +238,7 @@ function sendMeta(
 
   attempt =
     0,
+  eventId?: string,
 ) {
   if (
     typeof window ===
@@ -249,11 +251,7 @@ function sendMeta(
     typeof window.fbq ===
     "function"
   ) {
-    window.fbq(
-      "track",
-      event,
-      payload,
-    );
+    window.fbq("track", event, payload, eventId ? { eventID: eventId } : undefined);
 
     return;
   }
@@ -278,6 +276,7 @@ function sendMeta(
           payload,
           attempt +
             1,
+          eventId,
         );
       },
 
@@ -707,6 +706,8 @@ export function trackPurchase({
         currency:
           "BDT",
       },
+      0,
+      purchaseEventId(transactionId),
     );
 
     sent =
