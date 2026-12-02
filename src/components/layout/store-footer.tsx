@@ -288,7 +288,22 @@ export function StoreFooter({
             {BRAND.tagline}
           </span>
 
-          {/* Verified KINGDROPP support and store links will be added separately. */}
+          <address className="mt-5 not-italic text-sm leading-7 text-white/70">
+            <p>Mirpur 2, Dhaka 1216</p>
+            <p>
+              <a href="tel:+8801833672590" className="hover:text-white">
+                +880 1833-672590
+              </a>
+            </p>
+            <p>
+              <a
+                href="mailto:kingdrop.support@gmail.com"
+                className="break-all hover:text-white"
+              >
+                kingdrop.support@gmail.com
+              </a>
+            </p>
+          </address>
         </div>
 
         {/* =================================================
