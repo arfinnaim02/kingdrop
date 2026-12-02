@@ -436,6 +436,8 @@ model CartItem {
 model Order {
   id                       String                 @id @default(cuid())
   number                   String                 @unique
+  checkoutRequestId        String?                @unique
+  checkoutRequestHash      String?
   customerId               String?
   customer                 Customer?              @relation(fields: [customerId], references: [id], onDelete: SetNull)
   customerName             String
