@@ -39,6 +39,7 @@ import {
 
 import styles from "./order-success.module.css";
 
+import { isPurchaseEligible } from "@/lib/purchase-attribution";
 import {
   PurchaseTracker,
 } from "@/components/tracking/purchase-tracker";
@@ -391,11 +392,7 @@ export default async function OrderSuccessPage({
      PURCHASE TRACKING
      ======================================================= */
 
-  const purchaseEligible =
-    order.paymentMethod ===
-      "COD" ||
-    order.paymentStatus ===
-      "PAID";
+  const purchaseEligible = isPurchaseEligible(order.paymentMethod, order.paymentStatus);
 
   const purchaseItems =
     order.items.map(
