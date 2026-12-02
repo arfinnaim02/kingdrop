@@ -24,7 +24,7 @@ META_CAPI_ENABLED=false
 # META_GRAPH_API_VERSION=v27.0
 ```
 
-For a genuine CAPI test, set `META_CAPI_ENABLED=true` and use Meta's test event code. CAPI is sent from the server and requires a real valid access token even in local dev. `META_CAPI_SITE_URL` must use your real HTTPS storefront URL rather than localhost for the production event source.
+For a genuine CAPI test, set `META_CAPI_ENABLED=true` and provide `META_CAPI_TEST_EVENT_CODE`; in local development the server refuses to send without this code, protecting the real ads dataset. CAPI is sent from the server and requires a real valid access token even in local dev. `META_CAPI_SITE_URL` must use your real HTTPS storefront URL rather than localhost for the production event source.
 
 **The Meta Pixel ID configured in the KINGDROPP admin tracking settings must match META_PIXEL_ID** for Pixel/CAPI deduplication. Don't separately configure the same Pixel/GA4 events in GTM and the app or you could double-count.
 
