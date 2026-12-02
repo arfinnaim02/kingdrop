@@ -49,13 +49,13 @@ export default async function Home() {
   return (
     <div className="home-page kingdropp-home">
       {image ? (
-        <section aria-label="KINGDROPP homepage banner">
+        <section className="kingdropp-hero-banner" aria-label="KINGDROPP homepage banner">
           <picture>
             <source media="(max-width: 700px)" srcSet={mobileImage || image} />
             <img
               src={image}
               alt="KINGDROPP homepage banner"
-              className="block h-auto w-full"
+              className="kingdropp-hero-image"
               decoding="async"
               fetchPriority="high"
             />
