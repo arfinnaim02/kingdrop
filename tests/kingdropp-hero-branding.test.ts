@@ -8,8 +8,8 @@ describe("KINGDROPP homepage hero and storefront identity", () => {
   it("starts the homepage with admin-controlled hero sections, not a static intro", () => {
     const home = read("src/app/(store)/page.tsx");
     expect(home).not.toContain('className="kingdropp-editorial-intro"');
-    expect(home).toContain("db.homepageSection.findMany");
-    expect(home).toContain("section.slides");
+    expect(home).toContain("db.homepageSection.findFirst");
+    expect(home).toContain("hero?.slides");
   });
 
   it("renders each hero slide's admin-managed title, subtitle and CTA", () => {

@@ -1,3 +1,4 @@
+import { checkoutRequestFingerprint, isSameCheckoutRequest } from "@/lib/checkout-idempotency";
 import {
 
   after,
@@ -225,6 +226,8 @@ const schema =
 
 
 
+    checkoutRequestId: z.string().uuid().optional(),
+
     items:
 
       z
@@ -291,12 +294,54 @@ const schema =
 
 
 
+type CheckoutAttempt = { id: string; hash: string; phone: string };
+
+async function replayCheckout(attempt: CheckoutAttempt) {
+  const previous = await db.order.findUnique({
+    where: { checkoutRequestId: attempt.id },
+    select: {
+      number: true,
+      phone: true,
+      checkoutRequestHash: true,
+      paymentMethod: true,
+      deliveryCharge: true,
+      shippingAddress: true,
+    },
+  });
+  if (!previous) return null;
+  if (!isSameCheckoutRequest(previous, attempt)) {
+    return NextResponse.json({ error: "This checkout request was already used for a different order." }, { status: 409 });
+  }
+  return checkoutResponse(previous, true);
+}
+
+async function checkoutResponse(order: {
+  number: string;
+  phone: string;
+  paymentMethod: "COD" | "BKASH";
+  deliveryCharge: { toString(): string };
+  shippingAddress: string;
+}, reused = false) {
+  const response = NextResponse.json({
+    orderNumber: order.number,
+    paymentMode: order.paymentMethod === "BKASH" ? (process.env.BKASH_MODE ?? "sandbox") : "cod",
+    deliveryZone: detectDeliveryZone(order.shippingAddress),
+    deliveryCharge: Number(order.deliveryCharge),
+    reused,
+  }, { status: reused ? 200 : 201 });
+  response.cookies.set(ORDER_ACCESS_COOKIE_NAME,
+    await createOrderAccessToken(order.number, order.phone),
+    { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: 60 * 60 * 2 },
+  );
+  return response;
+}
+
 export async function POST(
 
   req: Request,
 
 ) {
-
+  let attempt: CheckoutAttempt | null = null;
   try {
 
     const input =
@@ -306,6 +351,17 @@ export async function POST(
         await req.json(),
 
       );
+
+    if (input.checkoutRequestId) {
+      attempt = {
+        id: input.checkoutRequestId,
+        hash: checkoutRequestFingerprint(input),
+        phone: input.phone,
+      };
+      const previousResponse = await replayCheckout(attempt);
+      if (previousResponse) return previousResponse;
+    }
+
 
 
 
@@ -1752,7 +1808,8 @@ export async function POST(
 
               number,
 
-
+              checkoutRequestId: attempt?.id ?? null,
+              checkoutRequestHash: attempt?.hash ?? null,
 
               customerId:
 
@@ -2245,125 +2302,18 @@ export async function POST(
 
 
 
-    const response =
+    return checkoutResponse(order);
 
-      NextResponse.json(
-
-        {
-
-          orderNumber:
-
-            order.number,
-
-
-
-          paymentMode:
-
-            input.paymentMethod ===
-
-            "BKASH"
-
-              ? (
-
-                  process.env
-
-                    .BKASH_MODE ??
-
-                  "sandbox"
-
-                )
-
-              : "cod",
-
-
-
-          deliveryZone,
-
-
-
-          deliveryCharge:
-
-            fromPaisa(
-
-              shippingPaisa,
-
-            ),
-
-        },
-
-        {
-
-          status: 201,
-
-        },
-
-      );
-
-
-
-    response.cookies.set(
-
-      ORDER_ACCESS_COOKIE_NAME,
-
-
-
-      await createOrderAccessToken(
-
-        order.number,
-
-        input.phone,
-
-      ),
-
-
-
-      {
-
-        httpOnly:
-
-          true,
-
-
-
-        secure:
-
-          process.env
-
-            .NODE_ENV ===
-
-          "production",
-
-
-
-        sameSite:
-
-          "lax",
-
-
-
-        path:
-
-          "/",
-
-
-
-        maxAge:
-
-          60 *
-
-          60 *
-
-          2,
-
-      },
-
-    );
-
-
-
-    return response;
 
   } catch (error) {
+    if (attempt) {
+      try {
+        const previousResponse = await replayCheckout(attempt);
+        if (previousResponse) return previousResponse;
+      } catch (replayError) {
+        console.error("Checkout replay lookup failed:", replayError);
+      }
+    }
 
     if (
 
