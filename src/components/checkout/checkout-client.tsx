@@ -1423,7 +1423,7 @@ export function CheckoutClient() {
           }
         }
 
-        if (response.status === 403 && turnstileSiteKey) {
+        if (turnstileSiteKey) {
           const challengeApi = (window as typeof window & { turnstile?: { reset: () => void } }).turnstile;
           challengeApi?.reset();
         }
@@ -1545,6 +1545,9 @@ export function CheckoutClient() {
     } catch (
       error
     ) {
+      if (turnstileSiteKey) {
+        (window as typeof window & { turnstile?: { reset: () => void } }).turnstile?.reset();
+      }
       setError(
         error instanceof
           Error
