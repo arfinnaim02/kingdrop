@@ -17,6 +17,7 @@ import {
   LogOut,
   Package,
   Ruler,
+  Star,
   Settings,
   ShieldCheck,
   ShoppingBag,
@@ -145,6 +146,7 @@ const navigationGroups: NavigationGroup[] = [
   {
     title: "Content",
     items: [
+      { label: "Customer Reviews", href: "/admin/reviews", icon: Star, permission: "reviews" },
       {
         label: "Blogs",
         href: "/admin/blogs",

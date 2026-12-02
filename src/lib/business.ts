@@ -588,6 +588,7 @@ export const permissions = {
     "integrations",
     "reports",
     "blogs",
+    "reviews",
     "users",
   ],
 
@@ -599,6 +600,7 @@ export const permissions = {
     "coupons",
     "reports",
     "blogs",
+    "reviews",
   ],
 
   STAFF: [
