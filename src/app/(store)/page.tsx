@@ -36,7 +36,7 @@ export default async function Home() {
         product: { select: { name: true, slug: true } },
         images: { orderBy: { sortOrder: "asc" }, select: { id: true, url: true } },
       },
-    }),
+    }).catch(() => []),
   ]);
 
   const activeSlide = hero?.slides.find(
