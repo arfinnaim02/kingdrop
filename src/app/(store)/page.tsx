@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { HomeReviewRail } from "@/components/reviews/home-review-rail";
+import { serializePublicReview } from "@/lib/reviews";
 import { HomeProductRail } from "@/components/home/home-product-rail";
 import { Section } from "@/components/home/section";
 import { getProducts } from "@/lib/catalog";
@@ -13,7 +15,7 @@ export const dynamic = "force-dynamic";
  * Other homepage campaign banners remain hidden.
  */
 export default async function Home() {
-  const [hero, newArrivals, trending] = await Promise.all([
+  const [hero, newArrivals, trending, reviews] = await Promise.all([
     db.homepageSection.findFirst({
       where: { type: "HERO", enabled: true },
       orderBy: { sortOrder: "asc" },
@@ -26,6 +28,15 @@ export default async function Home() {
     }),
     getProducts({ newArrival: true, take: 12 }),
     getProducts({ trending: true, take: 12 }),
+    db.review.findMany({
+      where: { approved: true, status: "APPROVED", featured: true },
+      orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }],
+      take: 12,
+      include: {
+        product: { select: { name: true, slug: true } },
+        images: { orderBy: { sortOrder: "asc" }, select: { id: true, url: true } },
+      },
+    }),
   ]);
 
   const activeSlide = hero?.slides.find(
@@ -79,6 +90,20 @@ export default async function Home() {
           />
         </Section>
       ) : null}
+
+      <section className="home-reviews-section" aria-label="Customer reviews">
+        <div className="container">
+          <div className="home-reviews-heading">
+            <div><span className="eyebrow">Customer Stories</span><h2 className="section-title">Loved by Our Customers</h2></div>
+            <Link href="/reviews" className="home-view-all">{reviews.length ? "Read All Reviews" : "Write a Review"}</Link>
+          </div>
+          {reviews.length ? (
+            <HomeReviewRail reviews={reviews.map(serializePublicReview)} />
+          ) : (
+            <div className="home-reviews-empty"><strong>Your experience matters.</strong><p>Be the first to share a KINGDROPP customer story.</p></div>
+          )}
+        </div>
+      </section>
     </div>
   );
 }
