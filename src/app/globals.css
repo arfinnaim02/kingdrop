@@ -19043,3 +19043,25 @@ hr {
 
 
 
+
+/* KINGDROPP: full-bleed responsive homepage hero (no Tailwind dependency). */
+.kingdropp-hero-banner {
+  display: block;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+.kingdropp-hero-banner picture {
+  display: block;
+  width: 100%;
+}
+
+.kingdropp-hero-image {
+  display: block;
+  width: 100%;
+  max-width: none;
+  height: auto;
+}
