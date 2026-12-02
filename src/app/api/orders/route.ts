@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { checkoutRequestFingerprint, isSameCheckoutRequest } from "@/lib/checkout-idempotency";
 import {
 
   after,
@@ -309,7 +309,7 @@ async function replayCheckout(attempt: CheckoutAttempt) {
     },
   });
   if (!previous) return null;
-  if (previous.phone !== attempt.phone || previous.checkoutRequestHash !== attempt.hash) {
+  if (!isSameCheckoutRequest(previous, attempt)) {
     return NextResponse.json({ error: "This checkout request was already used for a different order." }, { status: 409 });
   }
   return checkoutResponse(previous, true);
@@ -355,7 +355,7 @@ export async function POST(
     if (input.checkoutRequestId) {
       attempt = {
         id: input.checkoutRequestId,
-        hash: createHash("sha256").update(JSON.stringify(input)).digest("hex"),
+        hash: checkoutRequestFingerprint(input),
         phone: input.phone,
       };
       const previousResponse = await replayCheckout(attempt);
