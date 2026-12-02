@@ -1,3 +1,4 @@
+import { isAllowedMutationOrigin } from "@/lib/security/request-origin";
 import {
   after,
   NextResponse,
@@ -1947,6 +1948,7 @@ const optionalPositiveInt = z
   ])
   .transform((value) => (value === "" || value == null ? null : value));
 async function authorize(request: Request, resource: string) {
+  if (!isAllowedMutationOrigin(request)) return NextResponse.json({ error: "Cross-origin admin request blocked." }, { status: 403 });
   const user = await getApiAdmin(request);
   if (!user)
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -2023,7 +2025,7 @@ function fail(error: unknown) {
     );
   console.error(error);
   return NextResponse.json(
-    { error: error instanceof Error ? error.message : "Request failed" },
+    { error: "Unable to process the admin request." },
     { status: 400 },
   );
 }
