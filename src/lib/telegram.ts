@@ -1103,6 +1103,12 @@ export async function sendOrderToTelegram(
       orderId,
     );
 
+  // If a delivery job retries, update the same order card instead of sending
+  // another message to the group. New orders have neither ID populated.
+  if (order.telegramChatId && order.telegramMessageId) {
+    return refreshTelegramOrderMessage(order.id);
+  }
+
   const response =
     await telegramRequest(
       "sendMessage",
