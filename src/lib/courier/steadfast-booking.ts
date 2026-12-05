@@ -1,3 +1,4 @@
+import { requiresVerifiedAdvanceForCourier } from "@/lib/manual-delivery-advance";
 import {
   buildSteadfastParcel,
   SteadfastClient,
@@ -80,12 +81,12 @@ export async function bookOrderWithSteadfast({
       );
     }
 
-    if (
-      order.paymentMethod === "COD" &&
-      order.district.trim().toLowerCase() !== "dhaka" &&
-      Number(order.deliveryCharge) > 0 &&
-      Number(order.deliveryAdvancePaid) < Number(order.deliveryCharge)
-    ) {
+    if (requiresVerifiedAdvanceForCourier({
+      paymentMethod: order.paymentMethod,
+      district: order.district,
+      deliveryCharge: Number(order.deliveryCharge),
+      deliveryAdvancePaid: Number(order.deliveryAdvancePaid),
+    })) {
       throw new Error(
         "Verify and record the outside-Dhaka delivery charge advance before booking Steadfast."
       );
