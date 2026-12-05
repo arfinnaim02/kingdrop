@@ -5,6 +5,7 @@ import {
   manualAdvanceMessage,
   paymentReferenceName,
   validateAdvanceVerification,
+  requiresVerifiedAdvanceForCourier,
 } from "../src/lib/manual-delivery-advance";
 
 describe("KINGDROPP personal bKash delivery advance", () => {
@@ -36,4 +37,13 @@ describe("KINGDROPP personal bKash delivery advance", () => {
     expect(validateAdvanceVerification(150, 150, "", true)).toMatch(/transaction ID/);
     expect(validateAdvanceVerification(150, 150, "123", true)).toMatch(/transaction ID/);
   });
+  it("blocks courier booking until the outside-Dhaka COD advance is verified", () => {
+    const order = { paymentMethod: "COD", district: "Chattogram", deliveryCharge: 150, deliveryAdvancePaid: 0 };
+    expect(requiresVerifiedAdvanceForCourier(order)).toBe(true);
+    expect(requiresVerifiedAdvanceForCourier({ ...order, deliveryAdvancePaid: 150 })).toBe(false);
+    expect(requiresVerifiedAdvanceForCourier({ ...order, district: "Dhaka" })).toBe(false);
+    expect(requiresVerifiedAdvanceForCourier({ ...order, paymentMethod: "BKASH" })).toBe(false);
+    expect(requiresVerifiedAdvanceForCourier({ ...order, deliveryCharge: 0 })).toBe(false);
+  });
+
 });
