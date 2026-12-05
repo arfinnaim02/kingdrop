@@ -2002,7 +2002,7 @@ export function CheckoutClient() {
               ) : null}
 
               <div className={styles.paymentGrid}>
-                {settings?.codEnabled !== false ? (
+                {settings?.codEnabled === true ? (
                   <label
                     className={`${styles.paymentOption} ${outsideDhaka && settings?.bkashEnabled ? styles.bkashPaymentOption : ""} ${
                       payment ===
