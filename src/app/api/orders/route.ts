@@ -1,4 +1,5 @@
 import { checkoutRequestFingerprint, isSameCheckoutRequest } from "@/lib/checkout-idempotency";
+import { manualDeliveryAdvanceRequired } from "@/lib/manual-delivery-advance";
 import { throttleCheckout, verifyCheckoutTurnstile } from "@/lib/security/checkout-protection";
 import {
 
@@ -662,11 +663,13 @@ export async function POST(
 
 
 
+    // When online bKash is disabled, outside-Dhaka COD orders can be
+    // placed with a manual delivery-charge advance pending staff verification.
+    // Keep the existing integrated-advance requirement if bKash is active.
     if (
-      deliveryZone ===
-        "OUTSIDE_DHAKA" &&
-      input.paymentMethod ===
-        "COD"
+      deliveryZone === "OUTSIDE_DHAKA" &&
+      input.paymentMethod === "COD" &&
+      payments.bkashEnabled
     ) {
       if (
         !input.payDeliveryAdvanceNow
