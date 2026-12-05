@@ -15,7 +15,7 @@ describe("manual outside-Dhaka COD advance", () => {
     expect(KINGDROPP_ADVANCE_MERCHANT_NUMBER).toBe("01833672590");
     expect(text).toContain("01833672590");
     expect(text).toContain("contact you shortly");
-    expect(text).toContain("pending until verified").toBe(false);
+    expect(text).not.toContain("Payment confirmed");
     expect(text).toContain("verify the payment before dispatch");
   });
 });
