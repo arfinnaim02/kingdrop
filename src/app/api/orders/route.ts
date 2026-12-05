@@ -1,5 +1,4 @@
 import { checkoutRequestFingerprint, isSameCheckoutRequest } from "@/lib/checkout-idempotency";
-import { manualDeliveryAdvanceRequired } from "@/lib/manual-delivery-advance";
 import { throttleCheckout, verifyCheckoutTurnstile } from "@/lib/security/checkout-protection";
 import {
 
@@ -669,7 +668,7 @@ export async function POST(
     if (
       deliveryZone === "OUTSIDE_DHAKA" &&
       input.paymentMethod === "COD" &&
-      payments.bkashEnabled
+      bkashAllowed
     ) {
       if (
         !input.payDeliveryAdvanceNow
