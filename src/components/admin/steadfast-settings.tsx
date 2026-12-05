@@ -18,6 +18,8 @@ type SettingsState = {
   configured:
     boolean;
 
+  credentialsNeedReplacement?: boolean;
+
   enabled:
     boolean;
 
@@ -277,6 +279,17 @@ export function SteadfastSettings() {
   }
 
   async function save() {
+    if (Boolean(apiKey.trim()) !== Boolean(secretKey.trim())) {
+      setMessage("");
+      setError("To update Steadfast credentials, enter BOTH a new API Key and new Secret Key. Leave both blank to keep the current pair.");
+      return;
+    }
+    if (enabled && (!settings?.configured || settings?.credentialsNeedReplacement) && !(apiKey.trim() && secretKey.trim())) {
+      setMessage("");
+      setError("Enter both API Key and Secret Key to enable Steadfast. The previous saved keys are unavailable.");
+      return;
+    }
+
     setSaving(
       true,
     );
@@ -616,11 +629,7 @@ export function SteadfastSettings() {
                         .value,
                     )
                   }
-                  placeholder={
-                    settings
-                      ?.maskedApiKey ??
-                    "Enter API key"
-                  }
+                  placeholder={settings?.maskedApiKey ? "Saved API key • Enter new key to replace" : "Enter new API key"}
                 />
               </label>
 
@@ -644,11 +653,7 @@ export function SteadfastSettings() {
                         .value,
                     )
                   }
-                  placeholder={
-                    settings
-                      ?.maskedSecretKey ??
-                    "Enter secret key"
-                  }
+                  placeholder={settings?.maskedSecretKey ? "Saved secret key • Enter new key to replace" : "Enter new Secret key"}
                 />
               </label>
             </div>
@@ -727,16 +732,18 @@ export function SteadfastSettings() {
               integration
             </label>
 
-            <small
-              className="muted"
-            >
-              Leave the key
-              fields empty when
-              saving if you want
-              to keep the
-              currently stored
-              credentials.
+            <small className="muted">
+              The dots above only indicate saved keys; they are not editable key values.
+              To replace credentials, paste BOTH new keys and click Save Steadfast.
+              Leave BOTH fields empty to retain existing working credentials.
+              After saving, the new keys are hidden for security.
             </small>
+            {settings?.credentialsNeedReplacement ? (
+              <div role="alert" style={{ padding: 12, borderRadius: 8, border: "1px solid #f0c6a0", background: "#fff8ec", color: "#844a13" }}>
+                Previously saved credentials cannot be decrypted using this deployment's encryption key.
+                Paste both fresh Steadfast API and Secret keys to restore the integration.
+              </div>
+            ) : null}
           </div>
 
           {message ? (
@@ -822,9 +829,7 @@ export function SteadfastSettings() {
             <button
               type="button"
               className="btn btn-primary"
-              disabled={
-                saving
-              }
+              disabled={saving || testing || loading}
               onClick={() =>
                 void save()
               }

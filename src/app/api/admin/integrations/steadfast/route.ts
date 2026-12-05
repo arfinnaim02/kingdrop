@@ -210,11 +210,8 @@ export async function GET() {
       };
 
     return NextResponse.json({
-      configured:
-        Boolean(
-          integration
-            ?.secretCiphertext,
-        ),
+      configured: Boolean(maskedApiKey && maskedSecretKey),
+      credentialsNeedReplacement: Boolean(integration?.secretCiphertext) && !Boolean(maskedApiKey && maskedSecretKey),
 
       enabled:
         integration
@@ -299,60 +296,50 @@ export async function PUT(
         },
       });
 
-    let current:
-      SteadfastCredentials |
-      null =
-      null;
+    // A complete replacement must not depend on decrypting old credentials.
+    // This matters when the Vercel account or INTEGRATION_ENCRYPTION_KEY changes.
+    const hasNewApiKey = Boolean(input.apiKey);
+    const hasNewSecretKey = Boolean(input.secretKey);
+    let secretCiphertext: string | null = existing?.secretCiphertext ?? null;
+    let credentialsUpdated = false;
 
-    if (
-      existing
-        ?.secretCiphertext
-    ) {
-      current =
-        decryptIntegrationSecret<
-          SteadfastCredentials
-        >(
-          existing.secretCiphertext,
-        );
-    }
-
-    const apiKey =
-      input.apiKey ||
-      current?.apiKey ||
-      "";
-
-    const secretKey =
-      input.secretKey ||
-      current?.secretKey ||
-      "";
-
-    if (
-      input.enabled &&
-      (
-        !apiKey ||
-        !secretKey
-      )
-    ) {
+    if (hasNewApiKey !== hasNewSecretKey) {
       return NextResponse.json(
-        {
-          error:
-            "Add both the Steadfast API key and Secret key before enabling the integration.",
-        },
-        {
-          status:
-            400,
-        },
+        { error: "Enter both the new API Key and new Secret Key together to replace credentials. Leave both empty to keep the current credentials." },
+        { status: 400 },
       );
     }
 
-    const secretCiphertext =
-      apiKey &&
-      secretKey
-        ? encryptIntegrationSecret({
-            apiKey,
-            secretKey,
-          } satisfies SteadfastCredentials)
-        : null;
+    if (hasNewApiKey && hasNewSecretKey) {
+      secretCiphertext = encryptIntegrationSecret({
+        apiKey: input.apiKey!,
+        secretKey: input.secretKey!,
+      } satisfies SteadfastCredentials);
+      credentialsUpdated = true;
+    } else if (secretCiphertext) {
+      // Reject an unreadable existing secret when enabling without replacement,
+      // instead of showing an apparently configured but unusable connection.
+      try {
+        const stored = decryptIntegrationSecret<SteadfastCredentials>(secretCiphertext);
+        if (!stored.apiKey || !stored.secretKey) {
+          throw new Error("Missing stored credential.");
+        }
+      } catch {
+        if (input.enabled) {
+          return NextResponse.json(
+            { error: "Stored Steadfast credentials cannot be read. Enter both fresh API and Secret keys to replace them." },
+            { status: 400 },
+          );
+        }
+      }
+    }
+
+    if (input.enabled && !secretCiphertext) {
+      return NextResponse.json(
+        { error: "Enter both Steadfast API and Secret keys before enabling the integration." },
+        { status: 400 },
+      );
+    }
 
     const integration =
       await db.integration.upsert({
@@ -428,11 +415,7 @@ export async function PUT(
           enabled:
             integration.enabled,
 
-          credentialsUpdated:
-            Boolean(
-              input.apiKey ||
-              input.secretKey,
-            ),
+          credentialsUpdated,
         },
       },
     });
