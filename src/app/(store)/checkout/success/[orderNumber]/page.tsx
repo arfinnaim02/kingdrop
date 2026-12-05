@@ -504,7 +504,7 @@ export default async function OrderSuccessPage({
           </div>
 
           <span className={styles.eyebrow}>
-            Order Confirmed
+            {manualAdvance && !deliveryAdvanceComplete ? "Order Received — Advance Pending" : "Order Confirmed"}
           </span>
 
           <h1>
@@ -519,15 +519,9 @@ export default async function OrderSuccessPage({
           </p>
 
           <p className={styles.heroText}>
-            We&apos;ve
-            received your
-            order and it is
-            now in our order
-            system. Keep your
-            order number safe
-            so you can track
-            its progress at any
-            time.
+            {manualAdvance && !deliveryAdvanceComplete
+              ? <>Your order has been received. Our team will contact you shortly about the delivery-charge advance to bKash Merchant <strong>{KINGDROPP_ADVANCE_MERCHANT_NUMBER}</strong>. We will verify the payment before dispatch. Keep your order number for reference.</>
+              : <>We&apos;ve received your order and it is now in our order system. Keep your order number safe so you can track its progress at any time.</>}
           </p>
 
           <div className={styles.orderNumber}>
