@@ -47,6 +47,7 @@ import {
   formatBDT,
 } from "@/lib/money";
 
+import { KINGDROPP_ADVANCE_MERCHANT_NUMBER, manualDeliveryAdvanceRequired } from "@/lib/manual-delivery-advance";
 import styles from "./checkout-client.module.css";
 
 /* =========================================================
@@ -523,12 +524,7 @@ export function CheckoutClient() {
     Boolean(
       settings &&
       (
-        outsideDhaka
-          ? settings.bkashEnabled
-          : (
-              settings.codEnabled ||
-              settings.bkashEnabled
-            )
+        settings.codEnabled || settings.bkashEnabled
       ),
     );
 
@@ -1213,9 +1209,7 @@ export function CheckoutClient() {
       !paymentAvailable
     ) {
       setError(
-        outsideDhaka
-          ? "Outside Dhaka orders require bKash payment. Please enter a valid phone number and choose full bKash payment or the required delivery advance."
-          : "No payment method is currently available.",
+        "No payment method is currently available.",
       );
 
       return;
@@ -1223,8 +1217,8 @@ export function CheckoutClient() {
 
     if (
       outsideDhaka &&
-      payment ===
-        "COD" &&
+      payment === "COD" &&
+      settings.bkashEnabled &&
       !payDeliveryAdvanceNow
     ) {
       setError(
@@ -1999,26 +1993,21 @@ export function CheckoutClient() {
                     </strong>
 
                     <span>
-                      To confirm your order, pay the {formatBDT(
-                        fee,
-                      )} delivery charge in advance with bKash, or pay the full order amount with bKash.
+                      {manualDeliveryAdvanceRequired({ outsideDhaka, codSelected: payment === "COD", bkashEnabled: Boolean(settings?.bkashEnabled) })
+                        ? <>Place your order now. Our team will contact you shortly to arrange the {formatBDT(fee)} delivery charge in advance. Pay to bKash Merchant <strong>{KINGDROPP_ADVANCE_MERCHANT_NUMBER}</strong> after our team confirms the payment details. Your payment remains pending until verified; the balance is Cash on Delivery.</>
+                        : <>To confirm your order, pay the {formatBDT(fee)} delivery charge in advance with bKash, or pay the full order amount with bKash.</>}
                     </span>
                   </div>
                 </div>
               ) : null}
 
               <div className={styles.paymentGrid}>
-                {settings?.codEnabled !==
-                  false &&
-                (
-                  !outsideDhaka ||
-                  settings?.bkashEnabled
-                ) ? (
+                {settings?.codEnabled === true ? (
                   <label
-                    className={`${styles.paymentOption} ${outsideDhaka ? styles.bkashPaymentOption : ""} ${
+                    className={`${styles.paymentOption} ${outsideDhaka && settings?.bkashEnabled ? styles.bkashPaymentOption : ""} ${
                       payment ===
                       "COD"
-                        ? `${styles.paymentSelected} ${outsideDhaka ? styles.bkashPaymentSelected : ""}`
+                        ? `${styles.paymentSelected} ${outsideDhaka && settings?.bkashEnabled ? styles.bkashPaymentSelected : ""}`
                         : ""
                     }`}
                   >
@@ -2036,16 +2025,14 @@ export function CheckoutClient() {
                         );
 
                         if (
-                          outsideDhaka
+                          outsideDhaka && settings?.bkashEnabled
                         ) {
-                          setPayDeliveryAdvanceNow(
-                            true,
-                          );
+                          setPayDeliveryAdvanceNow(true);
                         }
                       }}
                     />
 
-                    {outsideDhaka ? (
+                    {outsideDhaka && settings?.bkashEnabled ? (
                       <span className={styles.bkashLogoWrap}>
                         <Image
                           src="/images/payments/bkash.png"
@@ -2068,24 +2055,16 @@ export function CheckoutClient() {
 
                     <span className={styles.paymentCopy}>
                       <strong>
-                        {outsideDhaka
-                          ? `Pay ${formatBDT(
-                              fee,
-                            )} Advance + COD`
+                        {outsideDhaka && settings?.bkashEnabled
+                          ? `Pay ${formatBDT(fee)} Advance + COD`
                           : "Cash on Delivery"}
                       </strong>
 
                       <small>
                         {outsideDhaka
-                          ? `Pay ${formatBDT(
-                              fee,
-                            )} securely with bKash now. Pay the remaining ${formatBDT(
-                              Math.max(
-                                0,
-                                total -
-                                  fee,
-                              ),
-                            )} when your order arrives.`
+                          ? settings?.bkashEnabled
+                            ? `Pay ${formatBDT(fee)} securely with bKash now. Pay the remaining ${formatBDT(Math.max(0, total - fee))} on delivery.`
+                            : `Order now; our team will contact you to arrange the ${formatBDT(fee)} delivery advance to Merchant ${KINGDROPP_ADVANCE_MERCHANT_NUMBER}. Remaining amount is COD.`
                           : "Pay when your order arrives."}
                       </small>
                     </span>
@@ -2156,9 +2135,7 @@ export function CheckoutClient() {
               {settings &&
               !paymentAvailable ? (
                 <div className={styles.paymentWarning}>
-                  {outsideDhaka
-                    ? "Outside Dhaka orders require bKash. The required advance or full-payment option is not currently available for this checkout."
-                    : "No payment method is currently available. Please contact the store."}
+                  {"No payment method is currently available. Please contact the store."}
                 </div>
               ) : null}
             </section>

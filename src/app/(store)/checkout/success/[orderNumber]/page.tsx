@@ -37,6 +37,8 @@ import {
   isBkashAllowedForPhone,
 } from "@/lib/payments/bkash/access";
 
+import { KINGDROPP_ADVANCE_MERCHANT_NUMBER, manualAdvanceMessage } from "@/lib/manual-delivery-advance";
+import { enabledPaymentMethods } from "@/lib/store-availability";
 import styles from "./order-success.module.css";
 
 import {
@@ -335,10 +337,15 @@ export default async function OrderSuccessPage({
         ?.trackingId,
     );
 
+  const paymentSettings = await db.storeSetting.findUnique({
+    where: { key: "payments" },
+    select: { value: true },
+  });
   const bkashAllowedForOrder =
-    isBkashAllowedForPhone(
-      order.phone,
-    );
+    enabledPaymentMethods(paymentSettings?.value).bkashEnabled &&
+    isBkashAllowedForPhone(order.phone);
+  const manualAdvance = order.paymentMethod === "COD" &&
+    isOutsideDhaka && !bkashAllowedForOrder;
 
   const canPayDeliveryAdvance =
     order.paymentMethod ===
@@ -376,9 +383,9 @@ export default async function OrderSuccessPage({
           ? `Delivery charge paid. Remaining COD: ${formatBDT(
               remainingCod,
             )}.`
-          : `Pay the ${formatBDT(
-              deliveryCharge,
-            )} delivery charge in advance via bKash. The remaining amount will be Cash on Delivery.`
+          : manualAdvance
+            ? manualAdvanceMessage(formatBDT(deliveryCharge))
+            : `Pay the ${formatBDT(deliveryCharge)} delivery charge in advance via bKash. The remaining amount will be Cash on Delivery.`
         : "Pay when your order arrives."
       : order.paymentStatus ===
           "PAID"
@@ -497,7 +504,7 @@ export default async function OrderSuccessPage({
           </div>
 
           <span className={styles.eyebrow}>
-            Order Confirmed
+            {manualAdvance && !deliveryAdvanceComplete ? "Order Received — Advance Pending" : "Order Confirmed"}
           </span>
 
           <h1>
@@ -512,15 +519,9 @@ export default async function OrderSuccessPage({
           </p>
 
           <p className={styles.heroText}>
-            We&apos;ve
-            received your
-            order and it is
-            now in our order
-            system. Keep your
-            order number safe
-            so you can track
-            its progress at any
-            time.
+            {manualAdvance && !deliveryAdvanceComplete
+              ? <>Your order has been received. Our team will contact you shortly about the delivery-charge advance to bKash Merchant <strong>{KINGDROPP_ADVANCE_MERCHANT_NUMBER}</strong>. We will verify the payment before dispatch. Keep your order number for reference.</>
+              : <>We&apos;ve received your order and it is now in our order system. Keep your order number safe so you can track its progress at any time.</>}
           </p>
 
           <div className={styles.orderNumber}>

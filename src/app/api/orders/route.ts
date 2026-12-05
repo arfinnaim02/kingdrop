@@ -662,11 +662,13 @@ export async function POST(
 
 
 
+    // When online bKash is disabled, outside-Dhaka COD orders can be
+    // placed with a manual delivery-charge advance pending staff verification.
+    // Keep the existing integrated-advance requirement if bKash is active.
     if (
-      deliveryZone ===
-        "OUTSIDE_DHAKA" &&
-      input.paymentMethod ===
-        "COD"
+      deliveryZone === "OUTSIDE_DHAKA" &&
+      input.paymentMethod === "COD" &&
+      bkashAllowed
     ) {
       if (
         !input.payDeliveryAdvanceNow

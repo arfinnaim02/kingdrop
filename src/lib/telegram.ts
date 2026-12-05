@@ -9,6 +9,7 @@ import {
 import {
   formatBDT,
 } from "@/lib/money";
+import { KINGDROPP_ADVANCE_MERCHANT_NUMBER } from "@/lib/manual-delivery-advance";
 
 /* =========================================================
    CONFIG
@@ -980,6 +981,12 @@ async function buildOrderMessage(
       ? `🔖 Advance TrxID: <code>${escapeHtml(
           order.deliveryAdvanceReference,
         )}</code>`
+      : "",
+
+    order.paymentMethod === "COD" &&
+    order.district.trim().toLowerCase() !== "dhaka" &&
+    Number(order.deliveryCharge) > Number(order.deliveryAdvancePaid)
+      ? `⚠️ <b>Delivery advance pending:</b> ${formatBDT(Number(order.deliveryCharge) - Number(order.deliveryAdvancePaid))}\n📲 Contact customer to arrange payment to bKash Merchant <code>${KINGDROPP_ADVANCE_MERCHANT_NUMBER}</code>. Verify transaction and record advance in Admin before dispatch.`
       : "",
 
     order.paymentMethod ===

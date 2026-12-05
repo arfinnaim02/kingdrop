@@ -1,0 +1,25 @@
+name: Manual delivery advance checkout checks
+on:
+  pull_request:
+    paths:
+      - "src/components/checkout/**"
+      - "src/app/api/orders/route.ts"
+      - "src/app/(store)/checkout/success/**"
+      - "src/lib/manual-delivery-advance.ts"
+      - "src/lib/telegram.ts"
+      - "tests/manual-delivery-advance.test.ts"
+      - ".github/workflows/manual-delivery-advance-ci.yml"
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+      - run: npm ci
+      - run: npx prisma generate
+      - run: npm run typecheck
+      - run: npm test
