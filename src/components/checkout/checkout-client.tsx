@@ -2002,18 +2002,12 @@ export function CheckoutClient() {
               ) : null}
 
               <div className={styles.paymentGrid}>
-                {settings?.codEnabled !==
-                  false &&
-                (
-                  !outsideDhaka ||
-                  settings?.bkashEnabled ||
-                  !settings?.bkashEnabled
-                ) ? (
+                {settings?.codEnabled !== false ? (
                   <label
-                    className={`${styles.paymentOption} ${outsideDhaka ? styles.bkashPaymentOption : ""} ${
+                    className={`${styles.paymentOption} ${outsideDhaka && settings?.bkashEnabled ? styles.bkashPaymentOption : ""} ${
                       payment ===
                       "COD"
-                        ? `${styles.paymentSelected} ${outsideDhaka ? styles.bkashPaymentSelected : ""}`
+                        ? `${styles.paymentSelected} ${outsideDhaka && settings?.bkashEnabled ? styles.bkashPaymentSelected : ""}`
                         : ""
                     }`}
                   >
