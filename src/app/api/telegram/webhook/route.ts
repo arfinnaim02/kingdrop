@@ -1,3 +1,4 @@
+import { telegramUserAllowed, telegramWebhookSecretValid } from "@/lib/telegram-access";
 import type {
   OrderStatus,
 } from "@prisma/client";
@@ -110,8 +111,7 @@ export async function POST(
 
   if (
     !expectedSecret ||
-    receivedSecret !==
-      expectedSecret
+    !telegramWebhookSecretValid(expectedSecret, receivedSecret)
   ) {
     return NextResponse.json(
       {
@@ -160,43 +160,9 @@ export async function POST(
       });
     }
 
-    const allowedUsers =
-      (
-        process.env
-          .TELEGRAM_ALLOWED_USER_IDS ??
-        ""
-      )
-        .split(
-          ",",
-        )
-        .map(
-          (
-            value,
-          ) =>
-            value.trim(),
-        )
-        .filter(
-          Boolean,
-        );
-
-    const senderId =
-      message.from?.id
-        ? String(
-            message.from.id,
-          )
-        : "";
-
-    if (
-      allowedUsers.length >
-        0 &&
-      !allowedUsers.includes(
-        senderId,
-      )
-    ) {
-      return NextResponse.json({
-        ok:
-          true,
-      });
+    // Never grant control merely because a user belongs to the order chat.
+    if (!telegramUserAllowed(message.from?.id, process.env.TELEGRAM_ALLOWED_USER_IDS)) {
+      return NextResponse.json({ ok: true });
     }
 
     const command =
@@ -420,45 +386,9 @@ export async function POST(
      OPTIONAL USER ALLOWLIST
      ======================================================= */
 
-  const allowedUsers =
-    (
-      process.env
-        .TELEGRAM_ALLOWED_USER_IDS ??
-      ""
-    )
-      .split(
-        ",",
-      )
-      .map(
-        (
-          value,
-        ) =>
-          value.trim(),
-      )
-      .filter(
-        Boolean,
-      );
-
-  if (
-    allowedUsers.length >
-      0 &&
-    !allowedUsers.includes(
-      String(
-        callback.from.id,
-      ),
-    )
-  ) {
-    await answerTelegramCallback(
-      callback.id,
-      "You are not allowed to manage orders.",
-    ).catch(
-      () => {},
-    );
-
-    return NextResponse.json({
-      ok:
-        true,
-    });
+  if (!telegramUserAllowed(callback.from.id, process.env.TELEGRAM_ALLOWED_USER_IDS)) {
+    await answerTelegramCallback(callback.id, "Not authorized to manage KINGDROPP orders.").catch(() => {});
+    return NextResponse.json({ ok: true });
   }
 
   /* =======================================================
