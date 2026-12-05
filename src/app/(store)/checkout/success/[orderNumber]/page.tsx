@@ -384,7 +384,7 @@ export default async function OrderSuccessPage({
               remainingCod,
             )}.`
           : manualAdvance
-            ? manualAdvanceMessage(formatBDT(deliveryCharge))
+            ? manualAdvanceMessage(formatBDT(deliveryCharge), order.customerName)
             : `Pay the ${formatBDT(deliveryCharge)} delivery charge in advance via bKash. The remaining amount will be Cash on Delivery.`
         : "Pay when your order arrives."
       : order.paymentStatus ===
@@ -520,7 +520,7 @@ export default async function OrderSuccessPage({
 
           <p className={styles.heroText}>
             {manualAdvance && !deliveryAdvanceComplete
-              ? <>Your order has been received. Our team will contact you shortly about the delivery-charge advance to bKash Merchant <strong>{KINGDROPP_ADVANCE_MERCHANT_NUMBER}</strong>. We will verify the payment before dispatch. Keep your order number for reference.</>
+              ? <>Your order has been received. Our team will contact you shortly to arrange the delivery-charge advance. Send Money to personal bKash <strong>{KINGDROPP_ADVANCE_MERCHANT_NUMBER}</strong> and use <strong>{order.customerName}</strong> as the bKash Reference for faster verification. Share your TrxID with our team; payment must be verified before dispatch. Keep your order number for reference.</>
               : <>We&apos;ve received your order and it is now in our order system. Keep your order number safe so you can track its progress at any time.</>}
           </p>
 
