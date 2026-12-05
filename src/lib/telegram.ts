@@ -986,7 +986,7 @@ async function buildOrderMessage(
     order.paymentMethod === "COD" &&
     order.district.trim().toLowerCase() !== "dhaka" &&
     Number(order.deliveryCharge) > Number(order.deliveryAdvancePaid)
-      ? `⚠️ <b>Delivery advance pending:</b> ${formatBDT(Number(order.deliveryCharge) - Number(order.deliveryAdvancePaid))}\n📲 Contact customer to arrange payment to bKash Merchant <code>${KINGDROPP_ADVANCE_MERCHANT_NUMBER}</code>. Verify transaction and record advance in Admin before dispatch.`
+      ? `⚠️ <b>Delivery advance pending:</b> ${formatBDT(Number(order.deliveryCharge) - Number(order.deliveryAdvancePaid))}\n📲 Contact customer to arrange bKash Send Money to personal number <code>${KINGDROPP_ADVANCE_MERCHANT_NUMBER}</code>. Reference: <b>${escapeHtml(order.customerName)}</b>. Verify receipt and TrxID in bKash, then record advance in Admin before dispatch.`
       : "",
 
     order.paymentMethod ===
