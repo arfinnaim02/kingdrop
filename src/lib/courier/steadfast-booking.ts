@@ -1,3 +1,4 @@
+import { requiresVerifiedAdvanceForCourier } from "@/lib/manual-delivery-advance";
 import {
   buildSteadfastParcel,
   SteadfastClient,
@@ -77,6 +78,17 @@ export async function bookOrderWithSteadfast({
     ) {
       throw new Error(
         "This bKash order must be paid before courier booking.",
+      );
+    }
+
+    if (requiresVerifiedAdvanceForCourier({
+      paymentMethod: order.paymentMethod,
+      district: order.district,
+      deliveryCharge: Number(order.deliveryCharge),
+      deliveryAdvancePaid: Number(order.deliveryAdvancePaid),
+    })) {
+      throw new Error(
+        "Verify and record the outside-Dhaka delivery charge advance before booking Steadfast."
       );
     }
 

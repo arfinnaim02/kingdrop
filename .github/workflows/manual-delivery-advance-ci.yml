@@ -7,6 +7,9 @@ on:
       - "src/app/(store)/checkout/success/**"
       - "src/lib/manual-delivery-advance.ts"
       - "src/lib/telegram.ts"
+      - "src/lib/courier/steadfast-booking.ts"
+      - "src/app/api/admin/orders/[id]/delivery-advance/route.ts"
+      - "src/components/admin/order-detail-client.tsx"
       - "tests/manual-delivery-advance.test.ts"
       - ".github/workflows/manual-delivery-advance-ci.yml"
 jobs:

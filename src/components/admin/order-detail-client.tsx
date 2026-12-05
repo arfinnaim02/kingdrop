@@ -721,6 +721,7 @@ export function OrderDetailClient({
     useState(
       false,
     );
+  const [advanceVerified, setAdvanceVerified] = useState(false);
 
   const [
     updatingStatus,
@@ -1269,6 +1270,15 @@ const outsideDhakaCod =
       return;
     }
 
+    if (amount > 0 && !advanceVerified) {
+      setError("Verify that the money arrived in the bKash account before recording payment.");
+      return;
+    }
+    if (amount > 0 && !/^[a-zA-Z0-9_-]{6,40}$/.test(advanceReference.trim())) {
+      setError("Enter the bKash TrxID (6–40 letters/numbers) for verification.");
+      return;
+    }
+
     setSavingAdvance(
       true,
     );
@@ -1299,7 +1309,8 @@ const outsideDhakaCod =
                 amount,
 
                 reference:
-                  advanceReference,
+                  advanceReference.trim(),
+                verified: amount > 0 && advanceVerified,
               }),
           },
         );
@@ -1328,6 +1339,7 @@ const outsideDhakaCod =
           "Delivery advance updated.",
       );
 
+      setAdvanceVerified(false);
       router.refresh();
     } catch (
       caught
@@ -3244,7 +3256,7 @@ const outsideDhakaCod =
 
                     <label>
                       <span>
-                        Transaction / Reference
+                        bKash Transaction ID (TrxID)
                       </span>
 
                       <input
@@ -3252,7 +3264,7 @@ const outsideDhakaCod =
                         maxLength={
                           200
                         }
-                        placeholder="Optional bKash trxID / reference"
+                        placeholder="Required verified bKash TrxID"
                         value={
                           advanceReference
                         }
@@ -3267,6 +3279,17 @@ const outsideDhakaCod =
                       />
                     </label>
 
+                    <label>
+                      <span>Customer payment reference: {data.order.customerName}</span>
+                    </label>
+                    <label>
+                      <input
+                        type="checkbox"
+                        checked={advanceVerified}
+                        onChange={(event) => setAdvanceVerified(event.target.checked)}
+                      />
+                      <span>I have independently checked receipt in the personal bKash account and matched the TrxID, amount, and customer reference.</span>
+                    </label>
                     <button
                       type="button"
                       disabled={

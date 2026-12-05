@@ -1994,7 +1994,7 @@ export function CheckoutClient() {
 
                     <span>
                       {manualDeliveryAdvanceRequired({ outsideDhaka, codSelected: payment === "COD", bkashEnabled: Boolean(settings?.bkashEnabled) })
-                        ? <>Place your order now. Our team will contact you shortly to arrange the {formatBDT(fee)} delivery charge in advance. Pay to bKash Merchant <strong>{KINGDROPP_ADVANCE_MERCHANT_NUMBER}</strong> after our team confirms the payment details. Your payment remains pending until verified; the balance is Cash on Delivery.</>
+                        ? <>Place your order now. Our team will contact you shortly to arrange the {formatBDT(fee)} delivery charge in advance. Send Money to personal bKash number <strong>{KINGDROPP_ADVANCE_MERCHANT_NUMBER}</strong> after our team contacts you. Enter your full order name <strong>{form.fullName.trim() || "as shown above"}</strong> in the bKash Reference field for faster verification. Keep the TrxID to share with our team. The balance is Cash on Delivery.</>
                         : <>To confirm your order, pay the {formatBDT(fee)} delivery charge in advance with bKash, or pay the full order amount with bKash.</>}
                     </span>
                   </div>
@@ -2064,7 +2064,7 @@ export function CheckoutClient() {
                         {outsideDhaka
                           ? settings?.bkashEnabled
                             ? `Pay ${formatBDT(fee)} securely with bKash now. Pay the remaining ${formatBDT(Math.max(0, total - fee))} on delivery.`
-                            : `Order now; our team will contact you to arrange the ${formatBDT(fee)} delivery advance to Merchant ${KINGDROPP_ADVANCE_MERCHANT_NUMBER}. Remaining amount is COD.`
+                            : `Our team will contact you. Send Money ${formatBDT(fee)} to personal bKash ${KINGDROPP_ADVANCE_MERCHANT_NUMBER}; use your order name as Reference and keep your TrxID. Remaining amount is COD.`
                           : "Pay when your order arrives."}
                       </small>
                     </span>
