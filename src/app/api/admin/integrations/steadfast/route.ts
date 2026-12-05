@@ -210,11 +210,8 @@ export async function GET() {
       };
 
     return NextResponse.json({
-      configured:
-        Boolean(
-          integration
-            ?.secretCiphertext,
-        ),
+      configured: Boolean(maskedApiKey && maskedSecretKey),
+      credentialsNeedReplacement: Boolean(integration?.secretCiphertext) && !Boolean(maskedApiKey && maskedSecretKey),
 
       enabled:
         integration
