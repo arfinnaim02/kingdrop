@@ -43,3 +43,16 @@ export function validateAdvanceVerification(
   }
   return null;
 }
+
+/** Centralized courier preflight, shared by Admin and Telegram booking paths. */
+export function requiresVerifiedAdvanceForCourier(order: {
+  paymentMethod: string;
+  district: string;
+  deliveryCharge: number;
+  deliveryAdvancePaid: number;
+}): boolean {
+  return order.paymentMethod === "COD"
+    && order.district.trim().toLowerCase() !== "dhaka"
+    && order.deliveryCharge > 0
+    && order.deliveryAdvancePaid < order.deliveryCharge;
+}
