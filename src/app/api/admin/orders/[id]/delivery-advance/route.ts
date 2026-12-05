@@ -1,3 +1,4 @@
+import { validateAdvanceVerification } from "@/lib/manual-delivery-advance";
 import { isAllowedMutationOrigin } from "@/lib/security/request-origin";
 import {
   revalidatePath,
@@ -50,6 +51,7 @@ const schema =
           "Reference must be 200 characters or less.",
         )
         .default(""),
+    verified: z.boolean().default(false),
   });
 
 export async function PATCH(
@@ -258,6 +260,13 @@ export async function PATCH(
     const reference =
       input.reference.trim();
 
+    const verificationError = validateAdvanceVerification(
+      input.amount, deliveryCharge, reference, input.verified,
+    );
+    if (verificationError) {
+      return NextResponse.json({ error: verificationError }, { status: 400 });
+    }
+
     const oldAmount =
       Number(
         order.deliveryAdvancePaid,
@@ -267,6 +276,24 @@ export async function PATCH(
       async (
         tx,
       ) => {
+        if (input.amount > 0) {
+          // Reject a TrxID already recorded on another order. This is a
+          // useful safeguard, not a substitute for checking the bank wallet.
+          const duplicate = await tx.order.findFirst({
+            where: {
+              id: { not: id },
+              deliveryAdvanceReference: {
+                equals: reference,
+                mode: "insensitive",
+              },
+              deliveryAdvancePaid: { gt: 0 },
+            },
+            select: { number: true },
+          });
+          if (duplicate) {
+            throw new Error("That TrxID is already recorded for another order. Investigate before confirming payment.");
+          }
+        }
         await tx.order.update({
           where: {
             id,
@@ -323,6 +350,9 @@ export async function PATCH(
                   ? reference ||
                     null
                   : null,
+
+              verifiedByAdmin: input.amount > 0 && input.verified,
+              verificationMethod: input.amount > 0 ? "MANUAL_BKASH_SEND_MONEY" : null,
 
               remainingCod:
                 Math.max(
