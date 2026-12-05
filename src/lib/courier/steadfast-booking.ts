@@ -81,6 +81,17 @@ export async function bookOrderWithSteadfast({
     }
 
     if (
+      order.paymentMethod === "COD" &&
+      order.district.trim().toLowerCase() !== "dhaka" &&
+      Number(order.deliveryCharge) > 0 &&
+      Number(order.deliveryAdvancePaid) < Number(order.deliveryCharge)
+    ) {
+      throw new Error(
+        "Verify and record the outside-Dhaka delivery charge advance before booking Steadfast."
+      );
+    }
+
+    if (
       order.shipment &&
       (
         order.shipment
