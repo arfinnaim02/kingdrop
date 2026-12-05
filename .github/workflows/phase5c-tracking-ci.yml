@@ -1,0 +1,27 @@
+name: Phase 5C analytics tracking checks
+on:
+  pull_request:
+    paths:
+      - 'src/lib/tracking*'
+      - 'src/lib/meta-capi.ts'
+      - 'src/lib/purchase-attribution.ts'
+      - 'src/components/tracking/**'
+      - 'src/app/api/orders/route.ts'
+      - 'src/app/api/payments/bkash/callback/route.ts'
+      - 'src/app/(store)/checkout/success/**'
+      - 'tests/phase5c-*.test.ts'
+      - '.github/workflows/phase5c-tracking-ci.yml'
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+      - run: npm ci
+      - run: npx prisma generate
+      - run: npm run typecheck
+      - run: npm test
