@@ -1,4 +1,5 @@
 import { checkoutRequestFingerprint, isSameCheckoutRequest } from "@/lib/checkout-idempotency";
+import { sendMetaCapiPurchase } from "@/lib/meta-capi";
 import { throttleCheckout, verifyCheckoutTurnstile } from "@/lib/security/checkout-protection";
 import {
 
@@ -2213,6 +2214,11 @@ export async function POST(
         },
 
       );
+
+    // Only COD submission is a Purchase at order creation. bKash waits for PAID.
+    if (input.paymentMethod === "COD") {
+      after(() => sendMetaCapiPurchase(order.id));
+    }
 
     /* =====================================================
        CUSTOMER ORDER EMAIL

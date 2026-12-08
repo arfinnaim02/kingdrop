@@ -1,3 +1,5 @@
+import { after } from "next/server";
+import { sendMetaCapiPurchase } from "@/lib/meta-capi";
 import {
   NextResponse,
 } from "next/server";
@@ -1521,6 +1523,10 @@ const invoiceMatches =
       });
     },
   );
+
+  // Purchase is eligible only after the paid transaction committed.
+  // Repeated callbacks reuse the same Meta event ID for deduplication.
+  after(() => sendMetaCapiPurchase(order.id));
 
   await refreshTelegramOrderMessage(
     order.id,
