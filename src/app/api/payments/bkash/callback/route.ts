@@ -1,3 +1,5 @@
+import { after } from "next/server";
+import { sendMetaCapiPurchase } from "@/lib/meta-capi";
 import {
   NextResponse,
 } from "next/server";
@@ -1521,6 +1523,9 @@ const invoiceMatches =
       });
     },
   );
+
+  // Payment was verified and committed. Event ID remains stable for retries.
+  after(() => sendMetaCapiPurchase(order.id));
 
   await refreshTelegramOrderMessage(
     order.id,
