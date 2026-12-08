@@ -25,8 +25,17 @@ export async function runAutomaticSteadfastSync(limit = AUTO_STEADFAST_BATCH_LIM
     where: {
       provider: STEADFAST_PROVIDER,
       consignmentId: { not: null },
-      // Do not waste calls on complete, cancelled or otherwise closed orders.
-      order: { status: { in: ["NEW", "CONFIRMED", "PACKING", "READY_TO_SHIP", "SHIPPED", "RETURN_REQUESTED", "FAILED_DELIVERY"] } },
+      // Check active orders plus recently finalized orders: courier returns may
+      // be reported after delivery. Never auto-reopen or restock cancelled orders.
+      order: {
+        OR: [
+          { status: { in: ["NEW", "CONFIRMED", "PACKING", "READY_TO_SHIP", "SHIPPED", "RETURN_REQUESTED", "FAILED_DELIVERY"] } },
+          {
+            status: { in: ["DELIVERED", "RETURNED"] },
+            updatedAt: { gte: new Date(Date.now() - 14 * 24 * 60 * 60 * 1000) },
+          },
+        ],
+      },
     },
     select: { orderId: true },
     orderBy: [{ lastSyncedAt: "asc" }, { createdAt: "asc" }],
