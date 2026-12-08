@@ -1,3 +1,4 @@
+import { sendMetaCapiPurchase } from "@/lib/meta-capi";
 import { checkoutRequestFingerprint, isSameCheckoutRequest } from "@/lib/checkout-idempotency";
 import { throttleCheckout, verifyCheckoutTurnstile } from "@/lib/security/checkout-protection";
 import {
@@ -2213,6 +2214,13 @@ export async function POST(
         },
 
       );
+
+    // Server Purchase is fired only for COD order creation, once the
+    // transaction is committed. Online payments must wait until PAID.
+    // Opt-in CAPI failures never affect checkout or stock.
+    if (order.paymentMethod === "COD") {
+      after(() => sendMetaCapiPurchase(order.id));
+    }
 
     /* =====================================================
        CUSTOMER ORDER EMAIL
