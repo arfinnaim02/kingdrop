@@ -1,3 +1,4 @@
+import { normalizeTrackingConfig } from "@/lib/tracking-config";
 import { createHash } from "node:crypto";
 import { db } from "@/lib/db";
 import { isPurchaseEligible, normalizePhoneForMeta, purchaseEventId } from "@/lib/purchase-attribution";
@@ -82,6 +83,17 @@ export async function sendMetaCapiPurchase(orderId: string): Promise<void> {
       },
     });
     if (!order) return;
+    // Prevent a second/different Meta dataset from receiving Purchase events.
+    // Admin Pixel must be enabled and match the server-side dataset ID.
+    const trackingSetting = await db.storeSetting.findUnique({
+      where: { key: "tracking" },
+      select: { value: true },
+    });
+    const pixelConfig = normalizeTrackingConfig(trackingSetting?.value).metaPixel;
+    if (!pixelConfig.enabled || pixelConfig.pixelId !== pixelId) {
+      console.error("Meta CAPI disabled: Admin Pixel and META_PIXEL_ID do not match.");
+      return;
+    }
     const event = buildMetaPurchaseEvent(order, Math.floor(Date.now() / 1000), siteUrl);
     if (!event) return;
 
